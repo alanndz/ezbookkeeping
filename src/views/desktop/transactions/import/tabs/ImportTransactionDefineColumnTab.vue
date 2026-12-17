@@ -1,45 +1,52 @@
 <template>
-    <v-data-table
-        fixed-header
-        fixed-footer
-        density="compact"
-        item-value="index"
-        :class="{ 'import-transaction-table': true, 'disabled': !!disabled }"
-        :height="parsedFileLinesTableHeight"
-        :disable-sort="true"
-        :headers="parsedFileLinesHeaders"
-        :items="parsedFileLines"
-        :hover="true"
-        :no-data-text="tt('No data to import')"
-        v-model:items-per-page="countPerPage"
-        v-model:page="currentPage"
-    >
-        <template #headers="{ columns }">
-            <tr>
-                <th class="text-no-wrap" :key="column.key ?? undefined" v-for="column in columns">
-                    <span v-if="!column.key || column.key === 'index'">{{ column.title }}</span>
-                    <div class="py-1" v-if="column.key && column.key !== 'index'">
-                        <span>{{ getParseDataMappedColumnDisplayName(parseInt(column.key)) }}</span>
-                        <br/>
-                        <span>({{ column.title }})</span>
-                        <v-menu activator="parent" location="bottom" max-height="500">
-                            <v-list>
-                                <v-list-item :key="columnType.type"
-                                             :append-icon="parsedFileDataColumnMapping.dataColumnMapping[columnType.type] === parseInt(column.key) ? mdiCheck : undefined"
-                                             v-for="columnType in allImportTransactionColumnTypes"
-                                             @click="toggleDataMappingColumn(parseInt(column.key), columnType.type)">
-                                    <v-list-item-title class="cursor-pointer">
-                                        {{ columnType.displayName }}
-                                    </v-list-item-title>
-                                </v-list-item>
-                            </v-list>
-                        </v-menu>
-                    </div>
-                </th>
-            </tr>
-        </template>
-        <template #bottom>
-            <div class="title-and-toolbar d-flex align-center text-no-wrap mt-2" v-if="parsedFileData">
+    <div class="import-transaction-table-container d-flex flex-column">
+        <v-data-table
+            fixed-header
+            fixed-footer
+            height="100%"
+            density="compact"
+            item-value="index"
+            :class="{ 'import-transaction-table': true, 'disabled': !!disabled }"
+            :disable-sort="true"
+            :headers="parsedFileLinesHeaders"
+            :items="parsedFileLines"
+            :hover="true"
+            :no-data-text="tt('No data to import')"
+            v-model:items-per-page="countPerPage"
+            v-model:page="currentPage"
+            @click="focusTableScrollContainer"
+        >
+            <template #headers="{ columns }">
+                <tr>
+                    <th class="text-no-wrap" :key="column.key ?? undefined" v-for="column in columns">
+                        <span v-if="!column.key || column.key === 'index'">{{ column.title }}</span>
+                        <div class="py-1" v-if="column.key && column.key !== 'index'">
+                            <span>{{ getParseDataMappedColumnDisplayName(parseInt(column.key)) }}</span>
+                            <br/>
+                            <span>({{ column.title }})</span>
+                            <v-menu activator="parent" location="bottom" max-height="500">
+                                <v-list>
+                                    <v-list-item :key="columnType.type"
+                                                 :append-icon="parsedFileDataColumnMapping.dataColumnMapping[columnType.type] === parseInt(column.key) ? mdiCheck : undefined"
+                                                 v-for="columnType in allImportTransactionColumnTypes"
+                                                 @click="toggleDataMappingColumn(parseInt(column.key), columnType.type)">
+                                        <v-list-item-title class="cursor-pointer">
+                                            {{ columnType.displayName }}
+                                        </v-list-item-title>
+                                    </v-list-item>
+                                </v-list>
+                            </v-menu>
+                        </div>
+                    </th>
+                </tr>
+            </template>
+            <template #bottom>
+            </template>
+        </v-data-table>
+
+        <div class="import-transaction-table-footer">
+            <v-divider />
+            <div class="title-and-toolbar d-flex text-body-large align-center text-no-wrap my-1 mx-3" v-if="parsedFileData">
                 <v-btn color="secondary" density="compact" variant="outlined"
                        :append-icon="parsedFileDataColumnMapping.includeHeader ? mdiCheck : mdiClose"
                        @click="parsedFileDataColumnMapping.toggleIncludeHeader()">{{ tt('Include Header Line') }}</v-btn>
@@ -58,7 +65,7 @@
                                         <td>{{ typeName }}</td>
                                         <td>
                                             <v-btn-toggle class="toggle-buttons" density="compact" variant="outlined"
-                                                          mandatory="force" divided
+                                                          color="default" mandatory="force"
                                                           v-model="parsedFileDataColumnMapping.transactionTypeMapping[typeName]">
                                                 <v-btn :value="undefined">{{ tt('None') }}</v-btn>
                                                 <v-btn :value="TransactionType.ModifyBalance">{{ tt('Modify Balance') }}</v-btn>
@@ -164,14 +171,15 @@
                                         <td>{{ separator.name }} ({{separator.value}})</td>
                                         <td>
                                             <v-btn-toggle class="toggle-buttons" density="compact" variant="outlined"
-                                                          mandatory="force" divided
+                                                          color="default" mandatory="force" divided
                                                           v-model="parsedFileDataColumnMapping.geoLocationOrder"
                                                           v-if="parsedFileDataColumnMapping.geoLocationSeparator === separator.value">
                                                 <v-btn value="latlon">{{ `${tt('Latitude')}${separator.value}${tt('Longitude')}` }}</v-btn>
                                                 <v-btn value="lonlat">{{ `${tt('Longitude')}${separator.value}${tt('Latitude')}` }}</v-btn>
                                             </v-btn-toggle>
                                             <v-btn-group class="toggle-buttons" density="compact" variant="outlined"
-                                                         divided v-if="parsedFileDataColumnMapping.geoLocationSeparator !== separator.value">
+                                                         color="default" mandatory="force" divided
+                                                         v-if="parsedFileDataColumnMapping.geoLocationSeparator !== separator.value">
                                                 <v-btn @click="parsedFileDataColumnMapping.setGeoLocationFormat(separator.value, 'latlon')">{{ `${tt('Latitude')}${separator.value}${tt('Longitude')}` }}</v-btn>
                                                 <v-btn @click="parsedFileDataColumnMapping.setGeoLocationFormat(separator.value, 'lonlat')">{{ `${tt('Longitude')}${separator.value}${tt('Latitude')}` }}</v-btn>
                                             </v-btn-group>
@@ -201,7 +209,7 @@
                     </v-menu>
                 </v-btn>
                 <v-spacer/>
-                <span>{{ tt('Lines Per Page') }}</span>
+                <span class="ms-2">{{ tt('Lines Per Page') }}</span>
                 <v-select class="ms-2" density="compact" max-width="100"
                           item-title="name"
                           item-value="value"
@@ -209,24 +217,23 @@
                           :items="parsedFileLinesTablePageOptions"
                           v-model="countPerPage"
                 />
-                <pagination-buttons density="compact"
+                <pagination-buttons density="comfortable"
                                     :disabled="!!disabled"
                                     :totalPageCount="Math.ceil((parsedFileLines ? parsedFileLines.length : 0) / countPerPage)"
                                     v-model="currentPage"></pagination-buttons>
             </div>
-        </template>
-    </v-data-table>
-
-    <snack-bar ref="snackbar" />
+        </div>
+    </div>
 </template>
 
 <script setup lang="ts">
-import SnackBar from '@/components/desktop/SnackBar.vue';
 import PaginationButtons from '@/components/desktop/PaginationButtons.vue';
 
-import { ref, computed, useTemplateRef, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
+
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type NameValue, type NameNumeralValue, type TypeAndDisplayName, itemAndIndex, keys, entries } from '@/core/base.ts';
 import { KnownAmountFormat } from '@/core/numeral.ts';
@@ -235,7 +242,9 @@ import { KnownDateTimezoneFormat } from '@/core/timezone.ts';
 import { TransactionType } from '@/core/transaction.ts';
 import { ImportTransactionColumnType, ImportTransactionDataMapping } from '@/core/import_transaction.ts';
 import { KnownFileType } from '@/core/file.ts';
-import { KNOWN_COLUMN_NAME_MAPPING, KNOWN_TRANSACTION_TYPE_NAME_MAPPING } from '@/consts/import_transaction.ts';
+
+import { DEFAULT_PAGE_COUNTS } from '@/consts/page.ts';
+import { KNOWN_COLUMN_NAME_MAPPING, KNOWN_TRANSACTION_TYPE_NAME_MAPPING } from '@/consts/import_mapping.ts';
 
 import {
     isNumber,
@@ -247,6 +256,7 @@ import {
     openTextFileContent,
     startDownloadFile
 } from '@/lib/ui/common.ts';
+import { focusTableScrollContainer } from '@/lib/ui/desktop.ts';
 import logger from '@/lib/logger.ts';
 
 import {
@@ -255,8 +265,6 @@ import {
     mdiFolderOpenOutline,
     mdiContentSaveOutline
 } from '@mdi/js';
-
-type SnackBarType = InstanceType<typeof SnackBar>;
 
 interface ImportTransactionDefineColumnResult {
     includeHeader: boolean;
@@ -280,6 +288,7 @@ interface ImportTransactionDefineColumnMenu {
 
 const props = defineProps<{
     parsedFileData?: string[][];
+    parsedFileColumnSeparator?: string;
     disabled?: boolean;
 }>();
 
@@ -289,14 +298,15 @@ const {
     getLongDateFormatOrder,
     getShortDateFormatOrder,
     getAllImportTransactionColumnTypes,
-    formatNumberToLocalizedNumerals
+    formatNumberToLocalizedNumerals,
+    getTablePageOptions
 } = useI18n();
 
-const snackbar = useTemplateRef<SnackBarType>('snackbar');
+const desktopPageStore = useDesktopPageStore();
 
 const currentPage = ref<number>(1);
 const countPerPage = ref<number>(10);
-const parsedFileDataColumnMapping = ref<ImportTransactionDataMapping>(ImportTransactionDataMapping.createEmpty());
+const parsedFileDataColumnMapping = ref<ImportTransactionDataMapping>(ImportTransactionDataMapping.createEmpty(props.parsedFileColumnSeparator));
 
 const longDateFormatOrder = computed<DateFormatOrder>(() => getLongDateFormatOrder());
 const shortDateFormatOrder = computed<DateFormatOrder>(() => getShortDateFormatOrder());
@@ -340,14 +350,6 @@ const allSeparators = computed<NameValue[]>(() => {
     ];
 
     return separators;
-});
-
-const parsedFileLinesTableHeight = computed<number | undefined>(() => {
-    if (countPerPage.value <= 10 || !parsedFileLines.value || parsedFileLines.value.length <= 10) {
-        return undefined;
-    } else {
-        return 400;
-    }
 });
 
 const parsedFileLinesHeaders = computed<object[]>(() => {
@@ -402,7 +404,7 @@ const parsedFileLines = computed<Record<string, string>[] | undefined>(() => {
     return allLines;
 });
 
-const parsedFileLinesTablePageOptions = computed<NameNumeralValue[]>(() => getTablePageOptions(parsedFileLines.value?.length));
+const parsedFileLinesTablePageOptions = computed<NameNumeralValue[]>(() => getTablePageOptions(DEFAULT_PAGE_COUNTS, parsedFileLines.value?.length, true, false));
 
 const parsedFileAllTransactionTypes = computed<string[]>(() => parsedFileDataColumnMapping.value.parseFileAllTransactionTypes(props.parsedFileData));
 const parsedFileValidMappedTransactionTypes = computed<Record<string, TransactionType>>(() => parsedFileDataColumnMapping.value.parseFileValidMappedTransactionTypes(props.parsedFileData));
@@ -451,27 +453,6 @@ const displayFileAutoDetectedAmountFormat = computed<string>(() => {
 
     return tt('Unknown');
 });
-
-function getTablePageOptions(linesCount?: number): NameNumeralValue[] {
-    const pageOptions: NameNumeralValue[] = [];
-
-    if (!linesCount || linesCount < 1) {
-        pageOptions.push({ value: -1, name: tt('All') });
-        return pageOptions;
-    }
-
-    for (const count of [ 5, 10, 15, 20, 25, 30, 50 ]) {
-        if (linesCount < count) {
-            break;
-        }
-
-        pageOptions.push({ value: count, name: formatNumberToLocalizedNumerals(count) });
-    }
-
-    pageOptions.push({ value: -1, name: tt('All') });
-
-    return pageOptions;
-}
 
 function getNormalizedKey(key: string): string {
     return key.toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
@@ -591,12 +572,12 @@ function generateResult(): ImportTransactionDefineColumnResult | undefined {
         || !isNumber(columnMapping[ImportTransactionColumnType.TransactionTime.type])
         || !isNumber(columnMapping[ImportTransactionColumnType.TransactionType.type])
         || !isNumber(columnMapping[ImportTransactionColumnType.Amount.type])) {
-        snackbar.value?.showError('Missing transaction time, transaction type, or amount column mapping');
+        desktopPageStore.addErrorToast('Missing transaction time, transaction type, or amount column mapping');
         return undefined;
     }
 
     if (!transactionTypeMapping || isObjectEmpty(transactionTypeMapping)) {
-        snackbar.value?.showError('Transaction type mapping is not set');
+        desktopPageStore.addErrorToast('Transaction type mapping is not set');
         return undefined;
     }
 
@@ -622,12 +603,12 @@ function generateResult(): ImportTransactionDefineColumnResult | undefined {
     }
 
     if (!timeFormat) {
-        snackbar.value?.showError('Transaction time format is not set');
+        desktopPageStore.addErrorToast('Transaction time format is not set');
         return undefined;
     }
 
     if (!amountDecimalSeparator) {
-        snackbar.value?.showError('Transaction amount format is not set');
+        desktopPageStore.addErrorToast('Transaction amount format is not set');
         return undefined;
     }
 
@@ -646,26 +627,35 @@ function generateResult(): ImportTransactionDefineColumnResult | undefined {
 }
 
 function reset(): void {
-    parsedFileDataColumnMapping.value.reset();
+    parsedFileDataColumnMapping.value.reset(props.parsedFileColumnSeparator);
     currentPage.value = 1;
     countPerPage.value = 10;
+}
+
+function loadColumnMapping(data: string): boolean {
+    const columnMapping = ImportTransactionDataMapping.parseFromJson(data);
+
+    if (columnMapping) {
+        parsedFileDataColumnMapping.value = columnMapping;
+        return true;
+    } else {
+        logger.error('Failed to parse data mapping file');
+        return false;
+    }
 }
 
 function loadColumnMappingFile(): void {
     openTextFileContent({
         allowedExtensions: KnownFileType.JSON.contentType
     }).then(content => {
-        const result = ImportTransactionDataMapping.parseFromJson(content);
+        const result = loadColumnMapping(content);
 
-        if (result) {
-            parsedFileDataColumnMapping.value = result;
-        } else {
-            logger.error('Failed to parse data mapping file');
-            snackbar.value?.showError('Data mapping file is invalid');
+        if (!result) {
+            desktopPageStore.addErrorToast('Data mapping file is invalid');
         }
     }).catch(error => {
         logger.error('Failed to open data mapping file', error);
-        snackbar.value?.showError('Data mapping file is invalid');
+        desktopPageStore.addErrorToast('Data mapping file is invalid');
     });
 }
 
@@ -685,6 +675,7 @@ defineExpose({
     menus,
     generateResult,
     reset,
+    loadColumnMapping,
     loadColumnMappingFile,
     saveColumnMappingFile
 });

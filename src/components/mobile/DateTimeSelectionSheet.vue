@@ -8,8 +8,9 @@
                 <f7-link :text="tt('Now')" @click="setCurrentTime" v-if="!clearable"></f7-link>
             </div>
             <div class="right">
-                <f7-link :icon-f7="mode === 'time' ? 'calendar' : 'clock'" @click="switchMode"></f7-link>
-                <f7-button round fill icon-f7="checkmark_alt" @click="confirm"></f7-button>
+                <f7-link :aria-label="mode === 'time' ? tt('Date') : tt('Time')"
+                         :icon-f7="mode === 'time' ? 'calendar' : 'clock'" @click="switchMode"></f7-link>
+                <f7-button round fill icon-f7="checkmark_alt" :aria-label="tt('Apply')" @click="confirm"></f7-button>
             </div>
         </f7-toolbar>
         <f7-page-content class="margin-top">
@@ -38,41 +39,43 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="picker-column">
-                                <div class="picker-items picker-items-hour"
-                                     @scroll="onPickerColumnScroll('picker-items-hour', 'picker-hour', false)"
-                                     @scrollend="onPickerColumnScroll('picker-items-hour', 'picker-hour', true)">
-                                    <div :class="{ 'picker-item': true, 'picker-hour': true, 'picker-item-selected': currentHour === item.value }"
-                                         :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
-                                         @click="currentHour = item.value; scrollToSelectedItem('picker-items-hour', 'picker-hour', item.value)"
-                                         v-for="item in hourItems">
-                                        <span :style="getTimerPickerItemStyle(item.value, currentHour, item.itemsIndex, hourItems)">{{ item.value }}</span>
+                            <div class="picker-time-columns" dir="ltr">
+                                <div class="picker-column">
+                                    <div class="picker-items picker-items-hour"
+                                         @scroll="onPickerColumnScroll('picker-items-hour', 'picker-hour', false)"
+                                         @scrollend="onPickerColumnScroll('picker-items-hour', 'picker-hour', true)">
+                                        <div :class="{ 'picker-item': true, 'picker-hour': true, 'picker-item-selected': currentHour === item.value }"
+                                             :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
+                                             @click="currentHour = item.value; scrollToSelectedItem('picker-items-hour', 'picker-hour', item.value)"
+                                             v-for="item in hourItems">
+                                            <span :style="getTimerPickerItemStyle(item.value, currentHour, item.itemsIndex, hourItems)">{{ item.value }}</span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="picker-column picker-column-divider">:</div>
-                            <div class="picker-column">
-                                <div class="picker-items picker-items-minute"
-                                     @scroll="onPickerColumnScroll('picker-items-minute', 'picker-minute', false)"
-                                     @scrollend="onPickerColumnScroll('picker-items-minute', 'picker-minute', true)">
-                                    <div :class="{ 'picker-item': true, 'picker-minute': true, 'picker-item-selected': currentMinute === item.value }"
-                                         :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
-                                         @click="currentMinute = item.value; scrollToSelectedItem('picker-items-minute', 'picker-minute', item.value)"
-                                         v-for="item in minuteItems">
-                                        <span :style="getTimerPickerItemStyle(item.value, currentMinute, item.itemsIndex, minuteItems)">{{ item.value }}</span>
+                                <div class="picker-column picker-column-divider">:</div>
+                                <div class="picker-column">
+                                    <div class="picker-items picker-items-minute"
+                                         @scroll="onPickerColumnScroll('picker-items-minute', 'picker-minute', false)"
+                                         @scrollend="onPickerColumnScroll('picker-items-minute', 'picker-minute', true)">
+                                        <div :class="{ 'picker-item': true, 'picker-minute': true, 'picker-item-selected': currentMinute === item.value }"
+                                             :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
+                                             @click="currentMinute = item.value; scrollToSelectedItem('picker-items-minute', 'picker-minute', item.value)"
+                                             v-for="item in minuteItems">
+                                            <span :style="getTimerPickerItemStyle(item.value, currentMinute, item.itemsIndex, minuteItems)">{{ item.value }}</span>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="picker-column picker-column-divider">:</div>
-                            <div class="picker-column">
-                                <div class="picker-items picker-items-second"
-                                     @scroll="onPickerColumnScroll('picker-items-second', 'picker-second', false)"
-                                     @scrollend="onPickerColumnScroll('picker-items-second', 'picker-second', true)">
-                                    <div :class="{ 'picker-item': true, 'picker-second': true, 'picker-item-selected': currentSecond === item.value }"
-                                         :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
-                                         @click="currentSecond = item.value; scrollToSelectedItem('picker-items-second', 'picker-second', item.value)"
-                                         v-for="item in secondItems">
-                                        <span :style="getTimerPickerItemStyle(item.value, currentSecond, item.itemsIndex, secondItems)">{{ item.value }}</span>
+                                <div class="picker-column picker-column-divider">:</div>
+                                <div class="picker-column">
+                                    <div class="picker-items picker-items-second"
+                                         @scroll="onPickerColumnScroll('picker-items-second', 'picker-second', false)"
+                                         @scrollend="onPickerColumnScroll('picker-items-second', 'picker-second', true)">
+                                        <div :class="{ 'picker-item': true, 'picker-second': true, 'picker-item-selected': currentSecond === item.value }"
+                                             :key="`${item.itemsIndex}_${item.value}`" :data-items-index="item.itemsIndex" :data-value="item.value"
+                                             @click="currentSecond = item.value; scrollToSelectedItem('picker-items-second', 'picker-second', item.value)"
+                                             v-for="item in secondItems">
+                                            <span :style="getTimerPickerItemStyle(item.value, currentSecond, item.itemsIndex, secondItems)">{{ item.value }}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -114,7 +117,7 @@ import {
     getHourIn12HourFormat,
     getCurrentUnixTime,
     getAMOrPM,
-    getCombinedDateAndTimeValues
+    getCombinedDateWithTimeValues
 } from '@/lib/datetime.ts';
 
 type DateTimePickerType = InstanceType<typeof DateTimePicker>;
@@ -180,7 +183,7 @@ const currentMeridiemIndicator = computed<string>({
         return getAMOrPM(dateTime.value.getHours())
     },
     set: (value: string) => {
-        dateTime.value = getCombinedDateAndTimeValues(dateTime.value, numeralSystem.value, currentHour.value, currentMinute.value, currentSecond.value, value, is24Hour.value);
+        dateTime.value = getCombinedDateWithTimeValues(dateTime.value, numeralSystem.value, currentHour.value, currentMinute.value, currentSecond.value, value, is24Hour.value);
     }
 });
 const currentHour = computed<string>({
@@ -188,7 +191,7 @@ const currentHour = computed<string>({
         return getDisplayTimeValue(is24Hour.value ? dateTime.value.getHours() : getHourIn12HourFormat(dateTime.value.getHours()), isHourTwoDigits.value);
     },
     set: (value: string) => {
-        dateTime.value = getCombinedDateAndTimeValues(dateTime.value, numeralSystem.value, value, currentMinute.value, currentSecond.value, currentMeridiemIndicator.value, is24Hour.value);
+        dateTime.value = getCombinedDateWithTimeValues(dateTime.value, numeralSystem.value, value, currentMinute.value, currentSecond.value, currentMeridiemIndicator.value, is24Hour.value);
     }
 });
 const currentMinute = computed<string>({
@@ -196,7 +199,7 @@ const currentMinute = computed<string>({
         return getDisplayTimeValue(dateTime.value.getMinutes(), isMinuteTwoDigits.value);
     },
     set: (value: string) => {
-        dateTime.value = getCombinedDateAndTimeValues(dateTime.value, numeralSystem.value, currentHour.value, value, currentSecond.value, currentMeridiemIndicator.value, is24Hour.value);
+        dateTime.value = getCombinedDateWithTimeValues(dateTime.value, numeralSystem.value, currentHour.value, value, currentSecond.value, currentMeridiemIndicator.value, is24Hour.value);
     }
 });
 const currentSecond = computed<string>({
@@ -204,7 +207,7 @@ const currentSecond = computed<string>({
         return getDisplayTimeValue(dateTime.value.getSeconds(), isSecondTwoDigits.value);
     },
     set: (value: string) => {
-        dateTime.value = getCombinedDateAndTimeValues(dateTime.value, numeralSystem.value, currentHour.value, currentMinute.value, value, currentMeridiemIndicator.value, is24Hour.value);
+        dateTime.value = getCombinedDateWithTimeValues(dateTime.value, numeralSystem.value, currentHour.value, currentMinute.value, value, currentMeridiemIndicator.value, is24Hour.value);
     }
 });
 
@@ -464,6 +467,17 @@ watch(mode, (newValue) => {
 }
 
 .date-time-selection-sheet .time-picker-container .picker-columns {
+    justify-content: space-evenly;
+}
+
+.picker-time-columns {
+    display: contents;
+}
+
+html[dir="rtl"] .date-time-selection-sheet .time-picker-container .picker-time-columns {
+    display: flex;
+    flex: 0 1 80%;
+    height: 100%;
     justify-content: space-evenly;
 }
 

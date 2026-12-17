@@ -483,6 +483,7 @@ import { useUserStore } from '@/stores/user.ts';
 import { CategoryType } from '@/core/category.ts';
 import type { TransactionCategory } from '@/models/transaction_category.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import services from '@/lib/services.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 
@@ -699,7 +700,7 @@ function isSelectedMonth(m: { year: number; month: number }): boolean {
 
 function fmt(amount: number): string {
     const rands = Math.round(amount / 100) * 100;
-    return formatAmountToLocalizedNumeralsWithCurrency(rands, defaultCurrency.value)
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(rands), defaultCurrency.value)
         .replace(/[,.]00$/, '');
 }
 
@@ -891,7 +892,7 @@ async function loadStatsForMonth(year: number, month: number): Promise<void> {
     const items = resp.data?.result?.items ?? [];
     const monthActual: Record<string, number> = {};
     for (const item of items) {
-        monthActual[item.categoryId] = (monthActual[item.categoryId] ?? 0) + item.amount;
+        monthActual[item.categoryId] = (monthActual[item.categoryId] ?? 0) + Number(item.amount);
     }
     spentByMonth.value[`${year}-${month}`] = monthActual;
 }

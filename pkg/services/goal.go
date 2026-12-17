@@ -3,8 +3,6 @@ package services
 import (
 	"time"
 
-	"xorm.io/xorm"
-
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -62,7 +60,7 @@ func (s *GoalService) CreateGoal(c core.Context, uid int64, request *models.Goal
 		return nil, errs.ErrSystemIsBusy
 	}
 
-	err := s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	err := s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		_, err := sess.Insert(goal)
 		return err
 	})
@@ -94,7 +92,7 @@ func (s *GoalService) UpdateGoal(c core.Context, uid int64, request *models.Goal
 	goal.TargetAmount = request.TargetAmount
 	goal.TargetDate = request.TargetDate
 
-	err = s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	err = s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		updatedRows, err := sess.ID(goal.Id).Cols("name", "account_id", "target_amount", "target_date").Where("uid=?", uid).Update(goal)
 
 		if err != nil {
@@ -123,7 +121,7 @@ func (s *GoalService) DeleteGoal(c core.Context, uid int64, id int64) error {
 		return errs.ErrGoalIdInvalid
 	}
 
-	return s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	return s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		deletedRows, err := sess.ID(id).Where("uid=?", uid).Delete(&models.Goal{})
 
 		if err != nil {

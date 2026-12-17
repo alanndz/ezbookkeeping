@@ -4,12 +4,12 @@
             <f7-nav-left :class="{ 'disabled': loading }" :back-link="tt('Back')"></f7-nav-left>
             <f7-nav-title :title="tt('User Profile')"></f7-nav-title>
             <f7-nav-right :class="{ 'navbar-compact-icons': true, 'disabled': loading }">
-                <f7-link icon-f7="ellipsis" :class="{ 'disabled': !isUserVerifyEmailEnabled() || loading || emailVerified }" @click="showMoreActionSheet = true"></f7-link>
-                <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': inputIsNotChanged || inputIsInvalid || saving }" @click="save(currentNoPassword)"></f7-link>
+                <f7-link icon-f7="ellipsis" :class="{ 'disabled': !isUserVerifyEmailEnabled() || loading || emailVerified }" :aria-label="tt('More')" @click="showMoreActionSheet = true"></f7-link>
+                <f7-link icon-f7="checkmark_alt" :class="{ 'disabled': inputIsNotChanged || inputIsInvalid || saving }" :aria-label="tt('Save')" @click="save(currentNoPassword)"></f7-link>
             </f7-nav-right>
         </f7-navbar>
 
-        <f7-list strong inset dividers class="margin-vertical skeleton-text" v-if="loading">
+        <f7-list strong inset dividers class="margin-vertical-half skeleton-text" v-if="loading">
             <f7-list-input label="Password" placeholder="Your password"></f7-list-input>
             <f7-list-input label="Confirm Password" placeholder="Re-enter the password"></f7-list-input>
             <f7-list-input label="E-mail" placeholder="Your email address"></f7-list-input>
@@ -55,7 +55,7 @@
             <f7-list-item class="list-item-with-header-and-title list-item-no-item-after" header="Income Amount Color" title="Amount Color" link="#"></f7-list-item>
         </f7-list>
 
-        <f7-list form strong inset dividers class="margin-vertical" v-if="!loading">
+        <f7-list form strong inset dividers class="margin-vertical-half" v-if="!loading">
             <f7-list-input
                 type="password"
                 autocomplete="new-password"
@@ -106,12 +106,12 @@
             >
                 <two-column-list-item-selection-sheet primary-key-field="id" primary-value-field="category"
                                                       primary-title-field="name"
-                                                      primary-icon-field="icon" primary-icon-type="account"
+                                                      primary-icon-field="icon" primary-icon-type-field="iconType" primary-icon-type="account"
                                                       primary-sub-items-field="accounts"
                                                       :primary-title-i18n="true"
                                                       secondary-key-field="id" secondary-value-field="id"
                                                       secondary-title-field="name"
-                                                      secondary-icon-field="icon" secondary-icon-type="account" secondary-color-field="color"
+                                                      secondary-icon-field="icon" secondary-icon-type-field="iconType" secondary-icon-type="account" secondary-color-field="color"
                                                       :enable-filter="true" :filter-placeholder="tt('Find account')" :filter-no-items-text="tt('No available account')"
                                                       :items="allVisibleCategorizedAccounts"
                                                       v-model:show="showAccountSheet"
@@ -120,7 +120,7 @@
             </f7-list-item>
 
             <f7-list-item
-                link="#" no-chevron
+                link="#"
                 class="list-item-with-header-and-title list-item-no-item-after"
                 popover-open=".use-last-reconciled-time-popover-menu"
                 :header="tt('Use Last Reconciled Time')"
@@ -235,11 +235,11 @@
                 link="#" no-chevron
                 class="list-item-with-header-and-title list-item-no-item-after"
                 :header="tt('Fiscal Year Start Date')"
-                :title="formatFiscalYearStartToGregorianLikeLongMonth(newProfile.fiscalYearStart, NumeralSystem.valueOf(newProfile.numeralSystem) ?? NumeralSystem.Default)"
+                :title="formatFiscalYearStartToGregorianLikeLongMonth(newProfile.fiscalYearStart, currentNumeralSystem)"
                 @click="showFiscalYearStartSheet = true"
             >
                 <fiscal-year-start-selection-sheet
-                    :numeral-system="newProfile.numeralSystem"
+                    :numeral-system="currentNumeralSystem.type"
                     v-model:show="showFiscalYearStartSheet"
                     v-model="newProfile.fiscalYearStart">
                 </fiscal-year-start-selection-sheet>
@@ -584,7 +584,6 @@
 import { ref, computed } from 'vue';
 import type { Router } from 'framework7/types';
 
-import type { LanguageOption } from '@/locales/index.ts';
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
 import { useUserProfilePageBase } from '@/views/base/users/UserProfilePageBase.ts';
@@ -594,7 +593,7 @@ import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 
 import { TextDirection } from '@/core/text.ts';
-import { NumeralSystem } from '@/core/numeral.ts';
+import type { LanguageOption } from '@/core/language.ts';
 import type { LocalizedCurrencyInfo } from '@/core/currency.ts';
 import { TransactionEditScopeType } from '@/core/transaction.ts';
 
@@ -626,6 +625,7 @@ const {
     loading,
     resending,
     saving,
+    currentNumeralSystem,
     allAccounts,
     allVisibleAccounts,
     allVisibleCategorizedAccounts,
@@ -753,16 +753,20 @@ function save(confirm?: boolean): void {
     showLoading(() => saving.value);
 
     rootStore.updateUserProfile(newProfile.value.toProfileUpdateRequest(currentPassword.value)).then(response => {
-        saving.value = false;
-        hideLoading();
         currentPassword.value = '';
 
-        doAfterProfileUpdate(response.user);
-        showToast('Your profile has been successfully updated');
+        doAfterProfileUpdate(response.user).then(() => {
+            showToast('Your profile has been successfully updated');
+        }).catch(() => {
+            showToast('Your profile has been successfully updated, but the language resources could not be loaded.');
+        }).finally(() => {
+            saving.value = false;
+            hideLoading();
 
-        if (oldTextDirection === getCurrentLanguageTextDirection()) {
-            router.back(); // if text direction is changed, the page will be reloaded, so it don't need to go back
-        }
+            if (oldTextDirection === getCurrentLanguageTextDirection()) {
+                router.back(); // if text direction is changed, the page will be reloaded, so it don't need to go back
+            }
+        });
     }).catch(error => {
         saving.value = false;
         hideLoading();

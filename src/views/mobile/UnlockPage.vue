@@ -1,34 +1,39 @@
 <template>
-    <f7-page no-navbar no-swipeback login-screen hide-toolbar-on-scroll>
+    <f7-page no-navbar no-swipeback login-screen hide-toolbar-on-scroll class="login-page unlock-page">
         <f7-login-screen-title>
             <img alt="logo" class="login-page-logo" :src="APPLICATION_LOGO_PATH" />
             <f7-block class="login-page-tile margin-vertical-half">{{ tt('global.app.title') }}</f7-block>
         </f7-login-screen-title>
 
-        <f7-list form>
-            <f7-list-item class="no-padding no-margin">
+        <f7-list form class="login-page-form">
+            <f7-list-item class="no-padding margin-top-half">
                 <template #inner>
-                    <div class="display-flex justify-content-center full-line">{{ tt('Unlock Application') }}</div>
+                    <div class="display-flex justify-content-center width-100">{{ tt('Unlock Application') }}</div>
                 </template>
             </f7-list-item>
-            <f7-list-item class="list-item-pincode-input padding-horizontal margin-horizontal">
-                <pin-code-input :secure="true" :length="6" :auto-confirm="true" v-model="pinCode" @pincode:confirm="unlockByPin" />
-            </f7-list-item>
-        </f7-list>
 
-        <f7-list>
-            <f7-list-button :class="{ 'disabled': !isPinCodeValid(pinCode) }" :text="tt('Unlock with PIN Code')" @click="unlockByPin"></f7-list-button>
-            <f7-list-button v-if="isWebAuthnAvailable" :text="tt('Unlock with WebAuthn')" @click="unlockByWebAuthn"></f7-list-button>
-            <f7-block-footer>
-                <f7-link :text="tt('Re-login')" @click="relogin"></f7-link>
-            </f7-block-footer>
+            <f7-list-item class="list-item-pincode-input margin-horizontal margin-bottom">
+                <pin-code-input :disabled="unlocking" :secure="true" :length="6" :auto-confirm="true" v-model="pinCode" @pincode:confirm="unlockByPin" />
+            </f7-list-item>
+
+            <f7-list-button class="login-page-primary-action margin-horizontal" :class="{ 'disabled': unlocking || !isPinCodeValid(pinCode) }"
+                            :text="tt('Unlock with PIN Code')" @click="unlockByPin"></f7-list-button>
+            <f7-list-button class="login-page-secondary-action margin-top margin-horizontal" :class="{ 'disabled': unlocking }" v-if="isWebAuthnAvailable"
+                            :text="tt('Unlock with WebAuthn')" @click="unlockByWebAuthn"></f7-list-button>
+
+            <f7-list-item class="block-footer margin-bottom-half">
+                <div class="width-100 align-content-center">
+                    <f7-link :text="tt('Re-login')" @click="relogin"></f7-link>
+                </div>
+            </f7-list-item>
+
             <f7-block-footer class="padding-bottom">
             </f7-block-footer>
         </f7-list>
 
         <f7-list class="login-page-bottom">
             <f7-block-footer>
-                <language-select-button />
+                <language-select-button :disabled="unlocking" @error="showToast" />
 
                 <div class="login-page-powered-by margin-top-half">
                     <span>Powered by</span>
@@ -39,7 +44,7 @@
         </f7-list>
 
         <f7-toolbar class="login-page-fixed-bottom" tabbar bottom :outline="false">
-            <language-select-button />
+            <language-select-button :disabled="unlocking" @error="showToast" />
 
             <div class="login-page-powered-by margin-top-half">
                 <span>Powered by</span>
@@ -52,6 +57,7 @@
 
 <script setup lang="ts">
 import type { Router } from 'framework7/types';
+import { ref } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import { useI18nUIComponents, showLoading, hideLoading } from '@/lib/ui/mobile.ts';
@@ -85,7 +91,13 @@ const { version, pinCode, isWebAuthnAvailable, isPinCodeValid, doAfterUnlocked, 
 const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 
+const unlocking = ref<boolean>(false);
+
 function unlockByWebAuthn(): void {
+    if (unlocking.value) {
+        return;
+    }
+
     const router = props.f7router;
     const webAuthnCredentialId = getWebAuthnCredentialId();
 
@@ -110,12 +122,30 @@ function unlockByWebAuthn(): void {
         userStore.currentUserBasicInfo,
         webAuthnCredentialId
     ).then(({ id, userName, userSecret }) => {
-        hideLoading();
+        if (unlockTokenByWebAuthn(id, userName, userSecret)) {
+            unlocking.value = true;
 
-        unlockTokenByWebAuthn(id, userName, userSecret);
-        doAfterUnlocked();
+            doAfterUnlocked().then(unlockHint => {
+                if (unlockHint) {
+                    showToast(unlockHint);
+                }
 
-        router.refreshPage();
+                router.refreshPage();
+            }).catch(error => {
+                logger.error('failed to set language after unlocking', error);
+
+                if (!error.processed) {
+                    showToast(error.message || error);
+                }
+            }).finally(() => {
+                unlocking.value = false;
+                hideLoading();
+            });
+        } else {
+            hideLoading();
+            logger.error('failed to unlock with webauthn');
+            showToast('Failed to authenticate with WebAuthn');
+        }
     }).catch(error => {
         hideLoading();
         logger.error('failed to use webauthn to verify', error);
@@ -133,7 +163,7 @@ function unlockByWebAuthn(): void {
 }
 
 function unlockByPin(pinCode: string): void {
-    if (!isPinCodeValid(pinCode)) {
+    if (unlocking.value || !isPinCodeValid(pinCode)) {
         return;
     }
 
@@ -150,10 +180,30 @@ function unlockByPin(pinCode: string): void {
     }
 
     try {
-        unlockTokenByPinCode(user.username, pinCode);
-        doAfterUnlocked();
+        if (unlockTokenByPinCode(user.username, pinCode)) {
+            unlocking.value = true;
+            showLoading(() => unlocking.value);
 
-        router.refreshPage();
+            doAfterUnlocked().then(unlockHint => {
+                if (unlockHint) {
+                    showToast(unlockHint);
+                }
+
+                router.refreshPage();
+            }).catch(error => {
+                logger.error('failed to set language after unlocking', error);
+
+                if (!error.processed) {
+                    showToast(error.message || error);
+                }
+            }).finally(() => {
+                unlocking.value = false;
+                hideLoading();
+            });
+        } else {
+            logger.error('failed to unlock with pin code');
+            showToast('Incorrect PIN code');
+        }
     } catch (ex) {
         logger.error('failed to unlock with pin code', ex);
         showToast('Incorrect PIN code');
@@ -164,10 +214,14 @@ function relogin(): void {
     const router = props.f7router;
 
     showConfirm('Are you sure you want to re-login?', () => {
-        doRelogin();
-
-        router.navigate('/login', {
-            clearPreviousHistory: true
+        doRelogin().then(() => {
+            router.navigate('/login', {
+                clearPreviousHistory: true
+            });
+        }).catch(error => {
+            if (!error.processed) {
+                showToast(error.message || error);
+            }
         });
     });
 }

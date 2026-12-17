@@ -1,6 +1,6 @@
 <template>
-    <v-text-field type="text" class="text-field-with-colored-label" :class="extraClass"
-                  :color="color" :base-color="color"
+    <v-text-field type="text" class="amount-input text-field-with-colored-label" autocomplete="off"
+                  :class="extraClass" :color="color" :base-color="color"
                   :density="density" :variant="variant" :autofocus="autofocus"
                   :readonly="!!readonly" :disabled="!!disabled"
                   :label="label" :placeholder="placeholder"
@@ -14,20 +14,21 @@
             <div class="text-no-wrap" v-if="currency && appendText">{{ appendText }}</div>
             <v-tooltip :text="tt('Enter formula mode')">
                 <template v-slot:activator="{ props }">
-                    <v-icon class="ms-2" :icon="mdiCalculatorVariantOutline"
+                    <v-icon class="ms-2" :aria-label="tt('Enter formula mode')" :icon="mdiCalculatorVariantOutline"
                             @keydown.enter="enterFormulaMode" @keydown.space="enterFormulaMode" @click="enterFormulaMode"
                             v-bind="props" v-if="enableFormula && !formulaMode"></v-icon>
                 </template>
             </v-tooltip>
         </template>
     </v-text-field>
-    <v-text-field type="text" class="text-field-with-colored-label" :class="extraClass"
-                  :color="color" :base-color="color"
-                  :density="density" :readonly="!!readonly" :disabled="!!disabled"
+    <v-text-field type="text" class="text-field-with-colored-label" autocomplete="off"
+                  :class="extraClass" :color="color" :base-color="color"
+                  :density="density" :variant="variant"
+                  :readonly="!!readonly" :disabled="!!disabled"
                   :label="label" :placeholder="placeholder"
                   :persistent-placeholder="!!persistentPlaceholder"
                   v-model="currentFormula" v-if="!hide && formulaMode"
-                  @keydown.enter="calculateFormula" @click="onClick">
+                  @keydown.enter.prevent @keyup.enter.stop.prevent="calculateFormula" @click="onClick">
         <template #prepend-inner v-if="currency && prependText">
             <div>{{ prependText }}</div>
         </template>
@@ -35,23 +36,24 @@
             <div class="text-no-wrap" v-if="currency && appendText">{{ appendText }}</div>
             <v-tooltip :text="tt('Calculate formula result')">
                 <template v-slot:activator="{ props }">
-                    <v-icon class="ms-2" color="primary" :icon="mdiCheck"
+                    <v-icon class="ms-2" color="primary" :aria-label="tt('Calculate formula result')" :icon="mdiCheck"
                             @click="calculateFormula" v-bind="props"
                             v-if="formulaMode"></v-icon>
                 </template>
             </v-tooltip>
             <v-tooltip :text="tt('Exit formula mode')">
                 <template v-slot:activator="{ props }">
-                    <v-icon class="ms-2" color="secondary" :icon="mdiClose"
+                    <v-icon class="ms-2" color="secondary" :aria-label="tt('Exit formula mode')" :icon="mdiClose"
                             @click="exitFormulaMode" v-bind="props"
                             v-if="formulaMode"></v-icon>
                 </template>
             </v-tooltip>
         </template>
     </v-text-field>
-    <v-text-field type="password" class="text-field-with-colored-label" :class="extraClass"
-                  :color="color" :base-color="color"
-                  :density="density" :readonly="!!readonly" :disabled="!!disabled"
+    <v-text-field type="password" class="text-field-with-colored-label" autocomplete="off"
+                  :class="extraClass" :color="color" :base-color="color"
+                  :density="density" :variant="variant"
+                  :readonly="!!readonly" :disabled="!!disabled"
                   :label="label" :placeholder="placeholder"
                   :persistent-placeholder="!!persistentPlaceholder"
                   :rules="enableRules ? rules : []" v-model="currentValue" v-if="hide"
@@ -63,14 +65,10 @@
             <div class="text-no-wrap">{{ appendText }}</div>
         </template>
     </v-text-field>
-
-    <snack-bar ref="snackbar" />
 </template>
 
 <script setup lang="ts">
-import SnackBar from '@/components/desktop/SnackBar.vue';
-
-import { ref, computed, useTemplateRef, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 import {
@@ -79,12 +77,15 @@ import {
     useCommonNumberInputBase
 } from '@/components/base/CommonNumberInputBase.ts';
 
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
+
 import { NumeralSystem, DecimalSeparator } from '@/core/numeral.ts';
 import type { CurrencyPrependAndAppendText } from '@/core/currency.ts';
 import { DEFAULT_DECIMAL_NUMBER_COUNT, AMOUNT_FACTOR } from '@/consts/numeral.ts';
 import { TRANSACTION_MIN_AMOUNT, TRANSACTION_MAX_AMOUNT } from '@/consts/transaction.ts';
 
 import { isNumber, replaceAll } from '@/lib/common.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { evaluateExpressionToAmount } from '@/lib/evaluator.ts';
 import type { ComponentDensity, InputVariant } from '@/lib/ui/desktop.ts';
 import logger from '@/lib/logger.ts';
@@ -94,8 +95,6 @@ import {
     mdiCheck,
     mdiClose
 } from '@mdi/js';
-
-type SnackBarType = InstanceType<typeof SnackBar>;
 
 interface DesktopAmountInputProps extends CommonNumberInputProps {
     class?: string;
@@ -130,7 +129,7 @@ const {
     onPaste
 } = useCommonNumberInputBase(props, emit, DEFAULT_DECIMAL_NUMBER_COUNT, getInitedFormattedValue(props.modelValue, props.flipNegative), parseAmountFromLocalizedNumerals, getFormattedValue, getValidFormattedValue);
 
-const snackbar = useTemplateRef<SnackBarType>('snackbar');
+const desktopPageStore = useDesktopPageStore();
 
 const rules = [
     (v: string) => {
@@ -215,7 +214,7 @@ function calculateFormula(): void {
     let finalFormula = currentFormula.value;
 
     if (systemDecimalSeparator !== decimalSeparator && finalFormula.indexOf(systemDecimalSeparator) >= 0) {
-        snackbar.value?.showMessage('Formula is invalid');
+        desktopPageStore.addToast('Formula is invalid');
         return;
     } else if (systemDecimalSeparator !== decimalSeparator) {
         finalFormula = replaceAll(currentFormula.value, decimalSeparator, systemDecimalSeparator);
@@ -224,7 +223,7 @@ function calculateFormula(): void {
     finalFormula = numeralSystem.value.replaceLocalizedDigitsToWesternArabicDigits(finalFormula);
 
     try {
-        const calculatedAmount = evaluateExpressionToAmount(finalFormula);
+        const calculatedAmount: number | undefined = evaluateExpressionToAmount(finalFormula)?.toSafeIntegerNumber();
 
         if (isNumber(calculatedAmount)) {
             const textualValue = getFormattedValue(calculatedAmount);
@@ -232,13 +231,13 @@ function calculateFormula(): void {
             currentValue.value = getValidFormattedValue(calculatedAmount, textualValue, hasDecimalSeparator);
             formulaMode.value = false;
         } else {
-            snackbar.value?.showMessage('Formula is invalid');
+            desktopPageStore.addToast('Formula is invalid');
         }
     } catch (ex) {
         logger.error('cannot evaluate formula in amount input, original formula is ' + finalFormula, ex);
 
         if (ex instanceof Error) {
-            snackbar.value?.showMessage(ex.message);
+            desktopPageStore.addToast(ex.message);
         }
     }
 }
@@ -290,7 +289,7 @@ function getInitedFormattedValue(value: number, flipNegative?: boolean): string 
 
 function getFormattedValue(value: number): string {
     if (!Number.isNaN(value) && Number.isFinite(value)) {
-        return formatAmountToLocalizedNumeralsWithoutDigitGrouping(value, props.currency);
+        return formatAmountToLocalizedNumeralsWithoutDigitGrouping(parseBigDecimal(value), props.currency);
     }
 
     return numeralSystem.value.digitZero;

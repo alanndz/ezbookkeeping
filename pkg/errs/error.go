@@ -45,8 +45,10 @@ const (
 	NormalSubcategoryOAuth2                 = 17
 	NormalSubcategoryInsightsExplorer       = 18
 	NormalSubcategoryTagGroup               = 19
-	NormalSubcategoryBudget                 = 20
-	NormalSubcategoryGoal                   = 21
+	NormalSubcategoryUserCustomIcon         = 20
+	NormalSubcategoryImportPreset           = 21
+	NormalSubcategoryBudget                 = 22
+	NormalSubcategoryGoal                   = 23
 )
 
 // Error represents the specific error returned to user

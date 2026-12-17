@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"math"
+	"math/big"
 	"strconv"
 	"strings"
 
@@ -102,31 +104,12 @@ func StringToFloat64(str string) (float64, error) {
 
 // FormatAmount returns a textual representation of amount
 func FormatAmount(value int64) string {
-	displayAmount := Int64ToString(value)
-	negative := displayAmount[0] == '-'
+	return formatAmount(Int64ToString(value))
+}
 
-	if negative {
-		displayAmount = displayAmount[1:]
-	}
-
-	integer := SubString(displayAmount, 0, len(displayAmount)-2)
-	decimals := SubString(displayAmount, -2, 2)
-
-	if integer == "" {
-		integer = "0"
-	}
-
-	if len(decimals) == 0 {
-		decimals = "00"
-	} else if len(decimals) == 1 {
-		decimals = "0" + decimals
-	}
-
-	if negative {
-		return "-" + integer + "." + decimals
-	}
-
-	return integer + "." + decimals
+// FormatBigIntAmount returns a textual representation of an arbitrary precision amount.
+func FormatBigIntAmount(value *big.Int) string {
+	return formatAmount(value.String())
 }
 
 // ParseAmount parses a textual representation of amount
@@ -158,6 +141,12 @@ func ParseAmount(amount string) (int64, error) {
 	var err error
 	integer := int64(0)
 	decimals := int64(0)
+
+	// The sign was taken above, so both parts must be plain digits ("-+1" and
+	// "1.+5" are not amounts even though strconv accepts a sign in each part)
+	if !IsStringOnlyContainsDigits(items[0]) || (len(items) == 2 && !IsStringOnlyContainsDigits(items[1])) {
+		return 0, errs.ErrNumberInvalid
+	}
 
 	if len(items[0]) > 0 {
 		integer, err = StringToInt64(items[0])
@@ -191,5 +180,38 @@ func ParseAmount(amount string) (int64, error) {
 		}
 	}
 
+	// integer*100+decimals must fit in int64; otherwise it would wrap around
+	// to a different (possibly negative) amount instead of failing
+	if integer > (math.MaxInt64-decimals)/100 {
+		return 0, errs.ErrNumberInvalid
+	}
+
 	return sign*integer*100 + sign*decimals, nil
+}
+
+func formatAmount(displayAmount string) string {
+	negative := displayAmount[0] == '-'
+
+	if negative {
+		displayAmount = displayAmount[1:]
+	}
+
+	integer := SubString(displayAmount, 0, len(displayAmount)-2)
+	decimals := SubString(displayAmount, -2, 2)
+
+	if integer == "" {
+		integer = "0"
+	}
+
+	if len(decimals) == 0 {
+		decimals = "00"
+	} else if len(decimals) == 1 {
+		decimals = "0" + decimals
+	}
+
+	if negative {
+		return "-" + integer + "." + decimals
+	}
+
+	return integer + "." + decimals
 }

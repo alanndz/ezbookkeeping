@@ -3,21 +3,25 @@
         item-title="nativeDisplayName"
         item-value="languageTag"
         persistent-placeholder
-        :disabled="disabled"
+        :density="density"
+        :variant="variant"
+        :disabled="disabled || loading || settingLanguage"
         :label="label"
         :placeholder="placeholder"
+        :loading="loading || settingLanguage"
         :items="allLanguages"
-        v-model="currentLocaleValue"
+        :model-value="currentLocaleValue"
+        @update:model-value="changeLanguage"
     >
-        <template #item="{ props, item }">
-            <v-list-item :value="item.value" v-bind="props">
+        <template #item="{ props, internalItem }">
+            <v-list-item :value="internalItem.value" v-bind="props">
                 <template #title>
                     <v-list-item-title>
                         <div class="d-flex align-center">
-                            <span>{{ item.title }}</span>
+                            <span>{{ internalItem.title }}</span>
                             <v-spacer style="min-width: 40px" />
-                            <v-icon :icon="mdiCheck" v-if="isLanguageSelected(item.raw.languageTag)" />
-                            <span class="text-field-append-text" v-if="!isLanguageSelected(item.raw.languageTag)">{{ item.raw.displayName }}</span>
+                            <v-icon :icon="mdiCheck" v-if="isLanguageSelected(internalItem.raw.languageTag)" />
+                            <span class="text-field-append-text" v-if="!isLanguageSelected(internalItem.raw.languageTag)">{{ internalItem.raw.displayName }}</span>
                         </div>
                     </v-list-item-title>
                 </template>
@@ -32,11 +36,15 @@ import { type LanguageSelectBaseProps, type LanguageSelectBaseEmits, useLanguage
 
 import { useI18n } from '@/locales/helpers.ts';
 
+import type { ComponentDensity, InputVariant } from '@/lib/ui/desktop.ts';
+
 import {
     mdiCheck
 } from '@mdi/js';
 
 interface DesktopLanguageSelectProps extends LanguageSelectBaseProps {
+    density?: ComponentDensity;
+    variant?: InputVariant;
     label?: string;
     placeholder?: string;
 }
@@ -47,21 +55,23 @@ const emit = defineEmits<LanguageSelectBaseEmits>();
 const { getCurrentLanguageTag } = useI18n();
 
 const {
+    settingLanguage,
     allLanguages,
     updateLanguage,
     isLanguageSelected
 } = useLanguageSelectButtonBase(props, emit);
 
-const currentLocaleValue = computed<string>({
-    get: () => {
-        if (props.useModelValue) {
-            return props.modelValue ?? '';
-        } else {
-            return getCurrentLanguageTag()
-        }
-    },
-    set: (value: string) => {
-        updateLanguage(value);
+const currentLocaleValue = computed<string>(() => {
+    if (props.useModelValue) {
+        return props.modelValue ?? '';
+    } else {
+        return getCurrentLanguageTag()
     }
 });
+
+function changeLanguage(languageTag: string): void {
+    updateLanguage(languageTag).catch(error => {
+        emit('error', error.message || error);
+    });
+}
 </script>

@@ -44,6 +44,7 @@ import { useSettingsStore } from '@/stores/setting.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { DISPLAY_HIDDEN_AMOUNT } from '@/consts/numeral.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 
 export interface GoalOverviewItem {
     id: string;
@@ -69,7 +70,7 @@ const defaultCurrency = computed<string>(() => userStore.currentUserDefaultCurre
 const hasAnyData = computed<boolean>(() => props.goals && props.goals.length > 0);
 
 function accountBalance(accountId: string): number {
-    return accountsStore.allPlainAccounts.find(a => a.id === accountId)?.balance ?? 0;
+    return accountsStore.allPlainAccounts.find(a => a.id === accountId)?.numericBalance ?? 0;
 }
 
 function accountCurrency(accountId: string): string {
@@ -103,14 +104,14 @@ function fmtBalance(goal: GoalOverviewItem): string {
     }
     const bal = accountBalance(goal.accountId);
     const cur = accountCurrency(goal.accountId);
-    return formatAmountToLocalizedNumeralsWithCurrency(bal, cur).replace(/[,.]00$/, '');
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(bal), cur).replace(/[,.]00$/, '');
 }
 
 function fmtAmount(cents: number): string {
     if (!showAmountInHomePage.value) {
         return formatAmountToLocalizedNumeralsWithCurrency(DISPLAY_HIDDEN_AMOUNT, defaultCurrency.value);
     }
-    return formatAmountToLocalizedNumeralsWithCurrency(cents, defaultCurrency.value).replace(/[,.]00$/, '');
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), defaultCurrency.value).replace(/[,.]00$/, '');
 }
 </script>
 

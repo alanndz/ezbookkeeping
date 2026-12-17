@@ -28,6 +28,8 @@ export interface DataStatisticsResponse {
     readonly totalExplorationCount: string;
     readonly totalTransactionTemplateCount: string;
     readonly totalScheduledTransactionCount: string;
+    readonly totalCustomIconCount: string;
+    readonly totalImportPresetCount: string;
 }
 
 export interface DisplayDataStatistics {
@@ -39,4 +41,6 @@ export interface DisplayDataStatistics {
     readonly totalExplorationCount: string;
     readonly totalTransactionTemplateCount: string;
     readonly totalScheduledTransactionCount: string;
+    readonly totalCustomIconCount: string;
+    readonly totalImportPresetCount: string;
 }

@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"math"
+	"math/big"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -173,6 +175,17 @@ func TestFormatAmount(t *testing.T) {
 	assert.Equal(t, expectedValue, actualValue)
 }
 
+func TestFormatBigIntAmount(t *testing.T) {
+	actualValue := FormatBigIntAmount(new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 63)))
+	assert.Equal(t, "-92233720368547758.08", actualValue)
+
+	actualValue = FormatBigIntAmount(new(big.Int).Lsh(big.NewInt(1), 63))
+	assert.Equal(t, "92233720368547758.08", actualValue)
+
+	actualValue = FormatBigIntAmount(new(big.Int).SetUint64(^uint64(0)))
+	assert.Equal(t, "184467440737095516.15", actualValue)
+}
+
 func TestParseAmount(t *testing.T) {
 	expectedValue := int64(0)
 	actualValue, err := ParseAmount("")
@@ -316,4 +329,34 @@ func TestParseAmount_InvalidAmount(t *testing.T) {
 
 	_, err = ParseAmount("1.234")
 	assert.NotNil(t, err)
+
+	// A second sign after the leading one is not part of the number
+	_, err = ParseAmount("-+1")
+	assert.NotNil(t, err)
+
+	_, err = ParseAmount("++1")
+	assert.NotNil(t, err)
+
+	_, err = ParseAmount("1.+5")
+	assert.NotNil(t, err)
+
+	// Amounts beyond the int64 range must fail instead of wrapping around
+	_, err = ParseAmount("92233720368547758.08")
+	assert.NotNil(t, err)
+
+	_, err = ParseAmount("-92233720368547758.08")
+	assert.NotNil(t, err)
+
+	_, err = ParseAmount("100000000000000000")
+	assert.NotNil(t, err)
+}
+
+func TestParseAmount_Int64Bounds(t *testing.T) {
+	actualValue, err := ParseAmount("92233720368547758.07")
+	assert.Nil(t, err)
+	assert.Equal(t, int64(math.MaxInt64), actualValue)
+
+	actualValue, err = ParseAmount("-92233720368547758.07")
+	assert.Nil(t, err)
+	assert.Equal(t, int64(-math.MaxInt64), actualValue)
 }

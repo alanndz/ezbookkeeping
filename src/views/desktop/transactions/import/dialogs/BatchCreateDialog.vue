@@ -1,80 +1,68 @@
 <template>
     <v-dialog width="600" :persistent="submitting || !!selectedNames.length" v-model="showState">
-        <v-card class="pa-sm-1 pa-md-2">
-            <template #title>
-                <div class="d-flex flex-wrap">
-                    <h4 class="text-h4 text-wrap" v-if="type === 'expenseCategory'">{{ tt('Create Nonexistent Expense Categories') }}</h4>
-                    <h4 class="text-h4 text-wrap" v-if="type === 'incomeCategory'">{{ tt('Create Nonexistent Income Categories') }}</h4>
-                    <h4 class="text-h4 text-wrap" v-if="type === 'transferCategory'">{{ tt('Create Nonexistent Transfer Categories') }}</h4>
-                    <h4 class="text-h4 text-wrap" v-if="type === 'tag'">{{ tt('Create Nonexistent Transaction Tags') }}</h4>
-                    <v-spacer/>
-                    <v-btn density="comfortable" color="default" variant="text" class="ms-2"
-                           :disabled="submitting || !invalidItems || !invalidItems.length" :icon="true">
-                        <v-icon :icon="mdiDotsVertical" />
-                        <v-menu activator="parent">
-                            <v-list>
-                                <v-list-item :prepend-icon="mdiSelectAll"
-                                             :title="tt('Select All')"
-                                             :disabled="!invalidItems || !invalidItems.length"
-                                             @click="selectAllItems"></v-list-item>
-                                <v-list-item :prepend-icon="mdiSelect"
-                                             :title="tt('Select None')"
-                                             :disabled="!invalidItems || !invalidItems.length"
-                                             @click="selectNoneItems"></v-list-item>
-                                <v-list-item :prepend-icon="mdiSelectInverse"
-                                             :title="tt('Invert Selection')"
-                                             :disabled="!invalidItems || !invalidItems.length"
-                                             @click="selectInvertItems"></v-list-item>
-                            </v-list>
-                        </v-menu>
-                    </v-btn>
-                </div>
-            </template>
-            <v-card-text class="d-flex flex-column flex-md-row flex-grow-1 overflow-y-auto">
-                <v-row>
-                    <v-col cols="12" class="px-0">
-                        <v-list class="py-0" density="compact" select-strategy="classic"
-                                :disabled="submitting" v-model:selected="selectedNames">
-                            <v-list-item class="mx-1 px-2 py-0"
-                                         :key="item.value" :value="item.name" :title="item.name"
-                                         v-for="item in invalidItems">
-                                <template #prepend="{ isActive }">
-                                    <v-list-item-action start>
-                                        <v-checkbox-btn :model-value="isActive"
-                                                        @update:model-value="updateSelectedNames(item.name, $event)"></v-checkbox-btn>
-                                    </v-list-item-action>
-                                </template>
-                            </v-list-item>
-                        </v-list>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-text>
-                <div class="w-100 d-flex justify-center flex-wrap mt-sm-1 mt-md-2 gap-4">
-                    <v-btn :disabled="submitting || !selectedNames || !selectedNames.length" @click="confirm">
-                        {{ tt('OK') }}
-                        <v-progress-circular indeterminate size="22" class="ms-2" v-if="submitting"></v-progress-circular>
-                    </v-btn>
-                    <v-btn color="secondary" variant="tonal" :disabled="submitting" @click="cancel">{{ tt('Cancel') }}</v-btn>
-                </div>
-            </v-card-text>
-        </v-card>
-    </v-dialog>
+        <one-column-dialog-layout content-class="pa-0"
+                                  :title="title" :cancel-button-title="tt('Cancel')"
+                                  :disabled="submitting"
+                                  @cancel="cancel">
+            <template #toolbar>
+                <v-btn class="ms-2" density="comfortable" variant="outlined"
+                       :disabled="submitting || !selectedNames || !selectedNames.length" @click="confirm">
+                    {{ tt('Save') }}
+                    <v-progress-circular indeterminate size="22" class="ms-2" v-if="submitting"></v-progress-circular>
+                </v-btn>
 
-    <snack-bar ref="snackbar" />
+                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                       :aria-label="tt('More')" :disabled="submitting || !invalidItems || !invalidItems.length" :icon="true">
+                    <v-icon :icon="mdiDotsVertical" />
+                    <v-menu activator="parent">
+                        <v-list>
+                            <v-list-item :prepend-icon="mdiSelectAll"
+                                         :title="tt('Select All')"
+                                         :disabled="!invalidItems || !invalidItems.length"
+                                         @click="selectAllItems"></v-list-item>
+                            <v-list-item :prepend-icon="mdiSelect"
+                                         :title="tt('Select None')"
+                                         :disabled="!invalidItems || !invalidItems.length"
+                                         @click="selectNoneItems"></v-list-item>
+                            <v-list-item :prepend-icon="mdiSelectInverse"
+                                         :title="tt('Invert Selection')"
+                                         :disabled="!invalidItems || !invalidItems.length"
+                                         @click="selectInvertItems"></v-list-item>
+                        </v-list>
+                    </v-menu>
+                </v-btn>
+            </template>
+
+            <template #content>
+                <v-list class="mx-3 d-flex flex-column gap-1" density="comfortable" select-strategy="classic"
+                        :disabled="submitting" v-model:selected="selectedNames">
+                    <v-list-item class="py-0" density="compact"
+                                 :key="item.value" :value="item.name" :title="item.name"
+                                 v-for="item in invalidItems">
+                        <template #prepend="{ isActive }">
+                            <v-list-item-action start>
+                                <v-checkbox-btn :model-value="isActive"
+                                                @update:model-value="updateSelectedNames(item.name, $event)"></v-checkbox-btn>
+                            </v-list-item-action>
+                        </template>
+                    </v-list-item>
+                </v-list>
+            </template>
+        </one-column-dialog-layout>
+    </v-dialog>
 </template>
 
 <script setup lang="ts">
-import SnackBar from '@/components/desktop/SnackBar.vue';
-
-import { ref, useTemplateRef } from 'vue';
+import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useTransactionCategoriesStore } from '@/stores/transactionCategory.ts';
 import { useTransactionTagsStore } from '@/stores/transactionTag.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type NameValue, values } from '@/core/base.ts';
+import { IconType } from '@/core/icon.ts';
 import { CategoryType } from '@/core/category.ts';
 import { AUTOMATICALLY_CREATED_CATEGORY_ICON_ID } from '@/consts/icon.ts';
 import { DEFAULT_CATEGORY_COLOR } from '@/consts/color.ts';
@@ -94,8 +82,6 @@ import {
 
 export type BatchCreateDialogDataType = 'expenseCategory' | 'incomeCategory' | 'transferCategory' | 'tag';
 
-type SnackBarType = InstanceType<typeof SnackBar>;
-
 interface BatchCreateDialogResponse {
     sourceTargetMap: Record<string, string>;
 }
@@ -104,8 +90,10 @@ const { tt } = useI18n();
 
 const transactionCategoriesStore = useTransactionCategoriesStore();
 const transactionTagsStore = useTransactionTagsStore();
+const desktopPageStore = useDesktopPageStore();
 
-const snackbar = useTemplateRef<SnackBarType>('snackbar');
+let resolveFunc: ((response: BatchCreateDialogResponse) => void) | null = null;
+let rejectFunc: ((reason?: unknown) => void) | null = null;
 
 const showState = ref<boolean>(false);
 const submitting = ref<boolean>(false);
@@ -113,8 +101,19 @@ const type = ref<BatchCreateDialogDataType | ''>('');
 const invalidItems = ref<NameValue[] | undefined>([]);
 const selectedNames = ref<string[]>([]);
 
-let resolveFunc: ((response: BatchCreateDialogResponse) => void) | null = null;
-let rejectFunc: ((reason?: unknown) => void) | null = null;
+const title = computed<string>(() => {
+    if (type.value === 'expenseCategory') {
+        return tt('Create Nonexistent Expense Categories');
+    } else if (type.value === 'incomeCategory') {
+        return tt('Create Nonexistent Income Categories');
+    } else if (type.value === 'transferCategory') {
+        return tt('Create Nonexistent Transfer Categories');
+    } else if (type.value === 'tag') {
+        return tt('Create Nonexistent Transaction Tags');
+    }
+
+    return '';
+});
 
 function updateSelectedNames(value: string, selected: boolean | null): void {
     const newSelectedNames: string[] = [];
@@ -253,6 +252,7 @@ function confirm(): void {
             name: primaryCategoryName,
             type: categoryType,
             icon: AUTOMATICALLY_CREATED_CATEGORY_ICON_ID,
+            iconType: IconType.System,
             color: DEFAULT_CATEGORY_COLOR,
             subCategories: subCategories
         }];
@@ -269,14 +269,14 @@ function confirm(): void {
                 submitting.value = false;
 
                 if (!error.processed) {
-                    snackbar.value?.showError(error);
+                    desktopPageStore.addErrorToast(error);
                 }
             });
         }).catch(error => {
             submitting.value = false;
 
             if (!error.processed) {
-                snackbar.value?.showError(error);
+                desktopPageStore.addErrorToast(error);
             }
         });
     } else if (type.value === 'tag') {
@@ -303,14 +303,14 @@ function confirm(): void {
                 submitting.value = false;
 
                 if (!error.processed) {
-                    snackbar.value?.showError(error);
+                    desktopPageStore.addErrorToast(error);
                 }
             });
         }).catch(error => {
             submitting.value = false;
 
             if (!error.processed) {
-                snackbar.value?.showError(error);
+                desktopPageStore.addErrorToast(error);
             }
         });
     }

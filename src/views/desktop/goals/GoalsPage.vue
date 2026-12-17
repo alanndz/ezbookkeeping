@@ -185,6 +185,7 @@ import { useI18n } from '@/locales/helpers.ts';
 import { useAccountsStore } from '@/stores/account.ts';
 import { useUserStore } from '@/stores/user.ts';
 import { parseDateTimeFromUnixTime } from '@/lib/datetime.ts';
+import { parseBigDecimal } from '@/lib/numeral.ts';
 import { isUserLogined, isUserUnlocked } from '@/lib/userstate.ts';
 import type { ApiResponse } from '@/core/api.ts';
 
@@ -268,7 +269,7 @@ function accountName(accountId: string): string {
 }
 
 function accountBalance(accountId: string): number {
-    return accountsStore.allPlainAccounts.find(a => a.id === accountId)?.balance ?? 0;
+    return accountsStore.allPlainAccounts.find(a => a.id === accountId)?.numericBalance ?? 0;
 }
 
 function accountCurrency(accountId: string): string {
@@ -293,14 +294,14 @@ const monthOptions = computed(() =>
 );
 
 function fmtAmount(cents: number): string {
-    return formatAmountToLocalizedNumeralsWithCurrency(cents, defaultCurrency.value)
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(cents), defaultCurrency.value)
         .replace(/[,.]00$/, '');
 }
 
 function fmtBalance(goal: Goal): string {
     const bal = accountBalance(goal.accountId);
     const cur = accountCurrency(goal.accountId);
-    return formatAmountToLocalizedNumeralsWithCurrency(bal, cur).replace(/[,.]00$/, '');
+    return formatAmountToLocalizedNumeralsWithCurrency(parseBigDecimal(bal), cur).replace(/[,.]00$/, '');
 }
 
 function fmtTargetDate(unixTs: number): string {

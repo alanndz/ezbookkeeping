@@ -1,8 +1,6 @@
 package services
 
 import (
-	"xorm.io/xorm"
-
 	"github.com/mayswind/ezbookkeeping/pkg/core"
 	"github.com/mayswind/ezbookkeeping/pkg/datastore"
 	"github.com/mayswind/ezbookkeeping/pkg/errs"
@@ -161,7 +159,7 @@ func (s *BudgetService) CreateBudgetTarget(c core.Context, uid int64, request *m
 		return nil, errs.ErrSystemIsBusy
 	}
 
-	err = s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	err = s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		_, err := sess.Insert(target)
 		return err
 	})
@@ -190,7 +188,7 @@ func (s *BudgetService) UpdateBudgetTarget(c core.Context, uid int64, request *m
 
 	target.Amount = request.Amount
 
-	err = s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	err = s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		updatedRows, err := sess.ID(target.Id).Cols("amount").Where("uid=?", uid).Update(target)
 
 		if err != nil {
@@ -219,7 +217,7 @@ func (s *BudgetService) DeleteBudgetTarget(c core.Context, uid int64, id int64) 
 		return errs.ErrBudgetTargetIdInvalid
 	}
 
-	return s.UserDataDB(uid).DoTransaction(c, func(sess *xorm.Session) error {
+	return s.UserDataDB(uid).DoTransaction(c, func(sess datastore.DatabaseSession) error {
 		deletedRows, err := sess.ID(id).Where("uid=?", uid).Delete(&models.BudgetTarget{})
 
 		if err != nil {

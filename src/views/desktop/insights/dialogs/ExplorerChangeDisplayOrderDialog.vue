@@ -1,42 +1,44 @@
 <template>
-    <v-dialog width="800" :persistent="displayOrderModified" v-model="showState">
-        <v-card class="pa-sm-1 pa-md-2">
-            <template #title>
-                <div class="d-flex align-center justify-center">
-                    <div class="d-flex align-center">
-                        <h4 class="text-h4">{{ tt('Change Exploration Display Order') }}</h4>
-                        <v-btn class="ms-3" color="primary" variant="tonal"
-                               :disabled="loading || updating" @click="saveDisplayOrder"
-                               v-if="displayOrderModified">{{ tt('Save Display Order') }}</v-btn>
-                        <v-btn density="compact" color="default" variant="text" size="24"
-                               class="ms-2" :icon="true" :disabled="loading || updating"
-                               :loading="loading" @click="reload">
-                            <template #loader>
-                                <v-progress-circular indeterminate size="20"/>
-                            </template>
-                            <v-icon :icon="mdiRefresh" size="24" />
-                            <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
-                        </v-btn>
-                    </div>
-                    <v-spacer/>
-                    <v-btn density="comfortable" color="default" variant="text" class="ms-2"
-                           :disabled="loading || updating" :icon="true">
-                        <v-icon :icon="mdiDotsVertical" />
-                        <v-menu activator="parent">
-                            <v-list>
-                                <v-list-item :prepend-icon="mdiEyeOutline"
-                                             :title="tt('Show Hidden Explorations')"
-                                             v-if="!showHidden" @click="showHidden = true"></v-list-item>
-                                <v-list-item :prepend-icon="mdiEyeOffOutline"
-                                             :title="tt('Hide Hidden Explorations')"
-                                             v-if="showHidden" @click="showHidden = false"></v-list-item>
-                            </v-list>
-                        </v-menu>
-                    </v-btn>
-                </div>
+    <v-dialog width="800" :persistent="loading || updating || displayOrderModified" v-model="showState" @update:model-value="!showState && close()">
+        <one-column-dialog-layout content-class="pa-0" :disabled="loading || updating"
+                                  :title="tt('Change Exploration Display Order')" :cancel-button-title="tt('Close')"
+                                  @cancel="close">
+            <template #after-title>
+                <v-btn density="compact" color="default" variant="text" class="ms-2"
+                       :aria-label="tt('Refresh')" :icon="true" :disabled="loading || updating"
+                       :loading="loading" @click="reload">
+                    <template #loader>
+                        <v-progress-circular indeterminate size="20"/>
+                    </template>
+                    <v-icon :icon="mdiRefresh" size="22" />
+                    <v-tooltip activator="parent">{{ tt('Refresh') }}</v-tooltip>
+                </v-btn>
+                <v-btn density="compact" color="primary" variant="text" class="ms-1"
+                       :aria-label="tt('Save Display Order')" :disabled="loading || updating || !displayOrderModified" :icon="true"
+                       @click="saveDisplayOrder">
+                    <v-icon :icon="mdiCheck" size="22" />
+                    <v-tooltip activator="parent">{{ tt('Save Display Order') }}</v-tooltip>
+                </v-btn>
             </template>
 
-            <v-card-text class="d-flex flex-column flex-md-row flex-grow-1 overflow-y-auto">
+            <template #toolbar>
+                <v-btn density="comfortable" color="default" variant="text" class="ms-2"
+                       :aria-label="tt('More')" :disabled="loading || updating" :icon="true">
+                    <v-icon :icon="mdiDotsVertical" size="22" />
+                    <v-menu activator="parent">
+                        <v-list>
+                            <v-list-item :prepend-icon="mdiEyeOutline"
+                                         :title="tt('Show Hidden Explorations')"
+                                         v-if="!showHidden" @click="showHidden = true"></v-list-item>
+                            <v-list-item :prepend-icon="mdiEyeOffOutline"
+                                         :title="tt('Hide Hidden Explorations')"
+                                         v-if="showHidden" @click="showHidden = false"></v-list-item>
+                        </v-list>
+                    </v-menu>
+                </v-btn>
+            </template>
+
+            <template #content>
                 <v-table hover density="comfortable" class="explorers-table w-100 table-striped">
                     <tbody v-if="loading && noAvailableExploration">
                     <tr :key="itemIdx" v-for="itemIdx in [ 1, 2, 3, 4, 5, 6 ]">
@@ -59,7 +61,7 @@
                                     v-model="allExplorations"
                                     @change="onMove">
                         <template #item="{ element }">
-                            <tr class="explorers-table-row text-sm" v-if="showHidden || !element.hidden"
+                            <tr class="explorers-table-row" v-if="showHidden || !element.hidden"
                                 @mouseenter="hoveredExplorationId = element.id" @mouseleave="hoveredExplorationId = ''">
                                 <td>
                                     <div class="d-flex align-center">
@@ -85,7 +87,7 @@
 
                                         <span class="ms-2">
                                             <v-icon :class="!loading && !updating && !noAvailableExploration ? 'drag-handle' : 'disabled'"
-                                                    :icon="mdiDrag"/>
+                                                    :aria-label="tt('Drag to Reorder')" :icon="mdiDrag"/>
                                             <v-tooltip activator="parent" v-if="!loading && !updating && !noAvailableExploration && hoveredExplorationId === element.id">{{ tt('Drag to Reorder') }}</v-tooltip>
                                         </span>
                                     </div>
@@ -94,48 +96,36 @@
                         </template>
                     </draggable-list>
                 </v-table>
-            </v-card-text>
-
-            <v-card-text class="overflow-y-visible">
-                <div class="w-100 d-flex justify-center flex-wrap mt-sm-1 mt-md-2 gap-4">
-                    <v-btn color="secondary" variant="tonal"
-                           :disabled="loading || updating" @click="close">{{ tt('Close') }}</v-btn>
-                </div>
-            </v-card-text>
-        </v-card>
+            </template>
+        </one-column-dialog-layout>
     </v-dialog>
-
-    <snack-bar ref="snackbar" />
 </template>
 
 <script setup lang="ts">
-import SnackBar from '@/components/desktop/SnackBar.vue';
-
-import { ref, computed, useTemplateRef } from 'vue';
+import { ref, computed } from 'vue';
 
 import { useI18n } from '@/locales/helpers.ts';
 
 import { useExplorersStore } from '@/stores/explorer.ts';
+import { useDesktopPageStore } from '@/stores/desktopPage.ts';
 
 import { type InsightsExplorerBasicInfo } from '@/models/explorer.ts';
 
 import {
-    mdiDotsVertical,
     mdiRefresh,
+    mdiCheck,
+    mdiDotsVertical,
     mdiEyeOutline,
     mdiEyeOffOutline,
     mdiDrag
 } from '@mdi/js';
 
-type SnackBarType = InstanceType<typeof SnackBar>;
-
 const { tt } = useI18n();
 
 const explorersStore = useExplorersStore();
+const desktopPageStore = useDesktopPageStore();
 
 let resolveFunc: (() => void) | null = null;
-
-const snackbar = useTemplateRef<SnackBarType>('snackbar');
 
 const showState = ref<boolean>(false);
 const loading = ref<boolean>(true);
@@ -171,7 +161,7 @@ function open(): Promise<void> {
         loading.value = false;
 
         if (!error.processed) {
-            snackbar.value?.showError(error);
+            desktopPageStore.addErrorToast(error);
         }
     });
 
@@ -189,7 +179,7 @@ function reload(): void {
         loading.value = false;
         displayOrderModified.value = false;
 
-        snackbar.value?.showMessage('Exploration list has been updated');
+        desktopPageStore.addToast('Exploration list has been updated');
     }).catch(error => {
         loading.value = false;
 
@@ -198,7 +188,7 @@ function reload(): void {
         }
 
         if (!error.processed) {
-            snackbar.value?.showError(error);
+            desktopPageStore.addErrorToast(error);
         }
     });
 }
@@ -218,7 +208,7 @@ function hide(exploration: InsightsExplorerBasicInfo, hidden: boolean): void {
         explorationHiding.value[exploration.id] = false;
 
         if (!error.processed) {
-            snackbar.value?.showError(error);
+            desktopPageStore.addErrorToast(error);
         }
     });
 }
@@ -237,7 +227,7 @@ function saveDisplayOrder(): void {
         loading.value = false;
 
         if (!error.processed) {
-            snackbar.value?.showError(error);
+            desktopPageStore.addErrorToast(error);
         }
     });
 }
@@ -259,7 +249,7 @@ function onMove(event: { moved: { element: { id: string }; oldIndex: number; new
     const moveEvent = event.moved;
 
     if (!moveEvent.element || !moveEvent.element.id) {
-        snackbar.value?.showMessage('Unable to move exploration');
+        desktopPageStore.addToast('Unable to move exploration');
         return;
     }
 
@@ -270,7 +260,7 @@ function onMove(event: { moved: { element: { id: string }; oldIndex: number; new
     }).then(() => {
         displayOrderModified.value = true;
     }).catch(error => {
-        snackbar.value?.showError(error);
+        desktopPageStore.addErrorToast(error);
     });
 }
 

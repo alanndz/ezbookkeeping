@@ -1,3 +1,5 @@
+import type { BigDecimal } from './numeral.ts';
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type PartialRecord<K extends keyof any, T> = {
     [P in K]?: T;
@@ -80,6 +82,11 @@ export interface NameNumeralValue extends GenericNameValue<number> {
     readonly value: number;
 }
 
+export interface NameBigDecimalValue extends GenericNameValue<BigDecimal> {
+    readonly name: string;
+    readonly value: BigDecimal;
+}
+
 export interface KeyAndName {
     readonly key: string;
     readonly name: string;
@@ -96,6 +103,11 @@ export interface TypeAndNameWithAlternativeName extends TypeAndName {
 
 export interface TypeAndDisplayName {
     readonly type: number;
+    readonly displayName: string;
+}
+
+export interface NameAndDisplayName {
+    readonly name: string;
     readonly displayName: string;
 }
 
