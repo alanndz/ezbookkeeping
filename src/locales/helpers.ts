@@ -1,6 +1,5 @@
 import { reactive } from 'vue';
 import { type I18nOptions as VueI18nOptions, useI18n as useVueI18n } from 'vue-i18n';
-import moment from 'moment-timezone';
 
 import {
     type NameValue,
@@ -228,6 +227,7 @@ import {
 } from '@/lib/common.ts';
 
 import {
+    setDefaultTimezone,
     getCurrentDateTime,
     formatCurrentTime,
     formatGregorianCalendarYearDashMonthDashDay,
@@ -240,6 +240,7 @@ import {
     getCurrentUnixTime,
     getYearMonthDayDateTime,
     parseDateTimeFromUnixTime,
+    parseDateTimeFromKnownDateTimeFormat,
     parseDateTimeFromString,
     getGregorianCalendarYearMonthDays,
     getDateTimeFormatType,
@@ -251,8 +252,7 @@ import {
     getTimezoneOffsetMinutes,
     getBrowserTimezoneName,
     isDateRangeMatchFullMonths,
-    isDateRangeMatchFullYears,
-    isPM
+    isDateRangeMatchFullYears
 } from '@/lib/datetime.ts';
 
 import {
@@ -656,7 +656,14 @@ export function useI18n() {
     }
 
     function getDateTimeLocaleData(): DateTimeLocaleData {
-        return moment.localeData();
+        return {
+            months: getAllLongMonthNames(),
+            monthsShort: getAllShortMonthNames(),
+            weekdays: getAllLongWeekdayNames(),
+            weekdaysShort: getAllShortWeekdayNames(),
+            weekdaysMin: getAllMinWeekdayNames(),
+            meridiem: [t(`datetime.${MeridiemIndicator.AM.name}.content`), t(`datetime.${MeridiemIndicator.PM.name}.content`)]
+        };
     }
 
     function getChineseCalendarLocaleData(): ChineseCalendarLocaleData {
@@ -2912,20 +2919,6 @@ function parse(row, index) {
         logger.info(`Apply current language to ${languageKey}`);
 
         locale.value = languageKey;
-        moment.updateLocale(languageKey, {
-            months: getAllLongMonthNames(),
-            monthsShort: getAllShortMonthNames(),
-            weekdays: getAllLongWeekdayNames(),
-            weekdaysShort: getAllShortWeekdayNames(),
-            weekdaysMin: getAllMinWeekdayNames(),
-            meridiem: function (hours) {
-                if (isPM(hours)) {
-                    return t(`datetime.${MeridiemIndicator.PM.name}.content`);
-                } else {
-                    return t(`datetime.${MeridiemIndicator.AM.name}.content`);
-                }
-            }
-        });
 
         setSessionCurrentLanguageKey(languageKey);
         services.setLocale(languageKey);
@@ -3029,11 +3022,7 @@ function parse(row, index) {
     }
 
     function setTimeZone(timezone: string): void {
-        if (timezone) {
-            moment.tz.setDefault(timezone);
-        } else {
-            moment.tz.setDefault();
-        }
+        setDefaultTimezone(timezone);
     }
 
     function initLocale(lastUserLanguage?: string, timezone?: string): Promise<LocaleDefaultSettings | null> {
@@ -3189,8 +3178,12 @@ function parse(row, index) {
         getCalendarDisplayShortMonthFromDateTime: (dateTime: DateTime, numeralSystem?: NumeralSystem) => formatDateTime(dateTime, 'MMM', getDateTimeFormatOptions({ calendarType: getCurrentCalendarDisplayType().primaryCalendarType, numeralSystem: numeralSystem })),
         getCalendarDisplayDayOfMonthFromDateTime: (dateTime: DateTime, numeralSystem?: NumeralSystem) => formatDateTime(dateTime, getLocalizedShortDayFormat(), getDateTimeFormatOptions({ calendarType: getCurrentCalendarDisplayType().primaryCalendarType, numeralSystem: numeralSystem })),
         // format date time (by date display type) functions
-        parseDateTimeFromLongDateTime: (dateTime: string) => parseDateTimeFromString(dateTime, getLocalizedLongDateFormat() + ' ' + getLocalizedLongTimeFormat()),
-        parseDateTimeFromShortDateTime: (dateTime: string) => parseDateTimeFromString(dateTime, getLocalizedShortDateFormat() + ' ' + getLocalizedShortTimeFormat()),
+        parseDateTimeFromDefaultDate: (dateTime: string, calendarType?: CalendarType) => parseDateTimeFromKnownDateTimeFormat(dateTime, KnownDateTimeFormat.DefaultDate, getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
+        parseDateTimeFromDefaultDateTime: (dateTime: string, calendarType?: CalendarType) => parseDateTimeFromKnownDateTimeFormat(dateTime, KnownDateTimeFormat.DefaultDateTime, getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
+        parseDateTimeFromLongDateTime: (dateTime: string, calendarType?: CalendarType) => parseDateTimeFromString(dateTime, getLocalizedLongDateFormat() + ' ' + getLocalizedLongTimeFormat(), getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
+        parseDateTimeFromShortDateTime: (dateTime: string, calendarType?: CalendarType) => parseDateTimeFromString(dateTime, getLocalizedShortDateFormat() + ' ' + getLocalizedShortTimeFormat(), getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
+        parseDateTimeFromKnownDateTimeFormat: (dateTime: string, format: KnownDateTimeFormat, calendarType?: CalendarType) => parseDateTimeFromKnownDateTimeFormat(dateTime, format, getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
+        parseDateTimeFromCustomFormat: (dateTime: string, format: string, calendarType?: CalendarType) => parseDateTimeFromString(dateTime, format, getDateTimeFormatOptions({ calendarType: calendarType ?? CalendarType.Gregorian })),
         formatDateTimeToLongDateTimeParts: (dateTime: DateTime, editableTokens?: string) => formatDateTimeToParts(dateTime, getLocalizedLongDateFormat() + ' ' + getLocalizedLongTimeFormat(), getDateTimeFormatOptions(), editableTokens),
         formatDateTimeToLongDateTime: (dateTime: DateTime) => formatDateTime(dateTime, getLocalizedLongDateFormat() + ' ' + getLocalizedLongTimeFormat(), getDateTimeFormatOptions()),
         formatDateTimeToShortDateTime: (dateTime: DateTime) => formatDateTime(dateTime, getLocalizedShortDateFormat() + ' ' + getLocalizedShortTimeFormat(), getDateTimeFormatOptions()),
